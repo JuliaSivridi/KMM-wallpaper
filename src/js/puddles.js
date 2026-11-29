@@ -26,6 +26,7 @@ function layoutPuddles() {
     if (Math.abs(x - L.doorX) < rx + 12 && y < 166) continue;                       // the path to the door
     if (x > L.cabin.x - 22 - rx && x < L.cabin.x + 34 + rx && y < 164) continue;   // cabin, woodshed, chopping block
     if (y < 172 && Math.abs(x - L.fireX) < rx + 26) continue;                       // fire and the seats around it
+    if (L.grill && Math.abs(x - L.grill.x) < rx + 14 && y < 172) continue;          // the grill
     if (L.rocks.some(o => Math.abs(x - o.x) < o.rx + rx + 2 && Math.abs(y - o.y) < o.ry + ry + 4)) continue;
     if (L.pumpkins.some(p => Math.abs(p.x - x) < rx + 6 && Math.abs(p.y - y) < ry + 6)) continue;
     if (L.shrooms.some(m => Math.abs(m.x - x) < rx + 3 && Math.abs(m.y - y) < ry + 3)) continue;

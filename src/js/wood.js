@@ -3,9 +3,22 @@
 // into the fire (the flame flares up). Wood is consumed while the fire burns and the stove smokes. Only one adult chops at a time.
 const WOOD_KEY = 'forest.wood.v1';
 const PILE_MAX = 17;   // log ends in the woodshed: 6 + 5 + 6 in three rows
-const WOOD = { pieces: [], logOn: false, flare: 0, pile: 6, use: 0, loaded: false };   // pile — how many logs are in the woodshed, use — accumulated consumption, pieces — halves on the ground, logOn — a log on the block, flare — seconds of bright fire flare-up
+// Logs are a real resource. The woodshed (pile) is the store; the fire pit (fire, up to FIRE_MAX) and the stove in the house (stove, up to STOVE_MAX) have logs of their own
+// that burn down: the fire while it is lit (a log in 25 minutes), the stove while it is heated (a log in 40 minutes). Without logs the fire is not lit and the stove is cold,
+// and the adults chop. When the fire holds less than a quarter of its logs an adult carries an armful from the woodshed to it; when the stove holds less than a quarter — into the house (a minute inside).
+// The stove is lit by an adult who goes inside for 5 minutes: not in summer, in spring and autumn from 20:00 till midnight, in late autumn and winter from 16:00 (stoveFrom).
+const FIRE_MAX = 10, STOVE_MAX = 12, FIRE_LOG_SEC = 1500, STOVE_LOG_SEC = 2400;
+const HAUL_MIN = 3;   // fewer logs than this in the woodshed are not worth a trip: chop first
+const STOVE_LIGHT_SEC = 300, STOVE_STOCK_SEC = 60;
+const WOOD = { pieces: [], logOn: false, flare: 0, pile: 6, fire: 0, stove: 0, stoveOn: false, saveT: 30, loaded: false };   // pile — how many logs are in the woodshed, use — accumulated consumption, pieces — halves on the ground, logOn — a log on the block, flare — seconds of bright fire flare-up
 const woodSeason = E => E.season === 'autumn' || E.season === 'late';   // for cones
-const woodSave = () => { try { localStorage.setItem(WOOD_KEY, JSON.stringify({ p: WOOD.pile })); } catch (e) {} };
+const woodSave = () => { try { localStorage.setItem(WOOD_KEY, JSON.stringify({ p: WOOD.pile, f: Math.round(WOOD.fire * 100) / 100, s: Math.round(WOOD.stove * 100) / 100, o: WOOD.stoveOn ? 1 : 0 })); } catch (e) {} };
+// Do the wood chores matter at all: only while some adult may chop (✋ and the person's own switch). Otherwise the fire and the stove work as before, without logs.
+const woodChores = () => actionOnGlobal('chop') && FOLK.some(a => isGrownUp(a.person) && canDo(a.person, 'chop'));
+const stoveFrom = season => season === 'summer' ? null : (season === 'spring' || season === 'autumn') ? 20 : 16;
+const fireNeeded = E => woodChores() && E.fireTime && WOOD.fire < FIRE_MAX / 4;
+const stoveNeeded = E => woodChores() && E.season !== 'summer' && WOOD.stove < STOVE_MAX / 4;
+const woodUrgent = E => WOOD.pile < HAUL_MIN && (fireNeeded(E) || stoveNeeded(E));   // the woodshed is almost empty and somebody is waiting for logs
 const woodSite = (x, wa) => Math.abs(x - (L.cabin.x - 4)) < 12 + wa / 2;   // woodshed and block spot: no sitting and berry picking next to it
 const CHOP_STAND = () => ({ x: L.block.x + 9, y: L.block.y });             // the adult stands to the right of the block and faces it
 const PILE_SPOT = () => ({ x: L.pile.x + L.pile.w + 2, y: 146 });          // puts the armful by the woodshed
@@ -59,15 +72,60 @@ function drawLogs(g, a, pal) {
 const chopPose = C => C.s === 'raise' ? (C.t < 0.25 ? 'mid' : 'up') : C.s === 'strike' ? 'hit' : 'low';
 
 function endWork(a) {   // abandoned the job: firewood and cones don't get stuck
-  if (a.ch) { a.ch = null; WOOD.logOn = false; WOOD.pieces.length = 0; }
+  a.stJob = null;
+  if (typeof grillAbort === 'function') grillAbort(a);   // the grill job was interrupted
+  if (a.ch) { if (a.ch.haul && a.logs) WOOD.pile = Math.min(PILE_MAX, WOOD.pile + a.ch.n); a.ch = null; WOOD.logOn = false; WOOD.pieces.length = 0; }
   a.logs = false;
   if (typeof releaseCones === 'function') releaseCones(a);
 }
 const choppers = a => !a.hidden && (a.mode === 'chop' || (a.mode === 'walk' && a.next && a.next.mode === 'chop'));
 const pileHasRoom = () => WOOD.pile <= PILE_MAX - 4;   // an armful is four to eight logs
 function wantsChop(a, E) {
-  if (!isGrownUp(a.person) || E.season === 'summer' || E.wet || !pileHasRoom() || FOLK.some(b => b !== a && choppers(b))) return false;
-  return Math.random() < (a.mode === 'chop' ? 0.8 : 0.25);
+  const need = woodUrgent(E);   // in summer they chop only when the fire is waiting for logs
+  if (!isGrownUp(a.person) || (E.season === 'summer' && !need) || E.wet || !pileHasRoom() || FOLK.some(b => b !== a && choppers(b))) return false;
+  return Math.random() < (need ? 0.95 : a.mode === 'chop' ? 0.8 : 0.25);
+}
+// Wood chores that are not chopping: carry logs to the fire or into the house, light the stove. Fire first, then the stove (the stock before the lighting). No chore — false.
+function chooseWoodChore(a, E) {
+  if (!isGrownUp(a.person) || !canDo(a.person, 'chop') || !woodChores() || E.wet) return false;
+  if (WOOD.pile >= HAUL_MIN && !FOLK.some(b => b !== a && choppers(b))) {
+    if (fireNeeded(E)) return startHaul(a, 'fire');
+    if (stoveNeeded(E)) return startHaul(a, 'stove');
+  }
+  if (E.stoveTime && !WOOD.stoveOn && WOOD.stove >= 1 && !FOLK.some(b => b.stJob)) {
+    a.stJob = 'light'; go(a, L.doorX, L.cabin.base, 'indoor', STOVE_LIGHT_SEC, 1); a.next.job = 'light'; return true;
+  }
+  return false;
+}
+// Goes to the woodshed (mode 'chop' with ch.haul: only one person works with wood at a time), takes an armful, carries it to the fire or into the house.
+function startHaul(a, kind) {
+  a.ch = { s: 'take', t: 0, n: 0, haul: kind, toFire: kind === 'fire' }; a.logs = false;
+  go(a, PILE_SPOT().x, 160, 'chop', rand(60, 120), -1); return true;
+}
+function haulStep(a, dt, C, stepTo) {
+  const fire = C.haul === 'fire', pk = PILE_SPOT();
+  const done = () => { a.mode = 'idle'; a.timer = rand(3, 8); a.ch = null; a.logs = false; };
+  if (C.s === 'take') {
+    if (!stepTo(pk.x, pk.y, 9)) return;
+    a.face = -1; C.t += dt;
+    if (C.t < 0.6) return;
+    const n = Math.min(WOOD.pile, fire ? 6 : 8, Math.floor(fire ? FIRE_MAX - WOOD.fire : STOVE_MAX - WOOD.stove));
+    if (n < 1) { done(); return; }
+    WOOD.pile -= n; woodSave(); C.n = n; a.logs = true; C.s = 'carry'; C.t = 0;
+    return;
+  }
+  if (C.s === 'carry') {
+    const tg = fire ? FIRE_SPOT() : { x: L.doorX, y: L.cabin.base };
+    if (!stepTo(tg.x, tg.y, 9)) return;
+    if (fire) { a.face = 1; C.s = 'put'; C.t = 0; return; }
+    WOOD.stove = Math.min(STOVE_MAX, WOOD.stove + C.n); woodSave();   // into the house: stays inside for a minute
+    a.logs = false; a.ch = null; a.mode = 'idle'; a.timer = 5; a.x = L.doorX; a.y = L.cabin.base;
+    a.hidden = true; a.hideT = STOVE_STOCK_SEC; a.hideJob = null; returnBucket(a);
+    return;
+  }
+  C.t += dt;   // puts the armful into the fire
+  if (C.t >= 0.4 && a.logs) { a.logs = false; WOOD.fire = Math.min(FIRE_MAX, WOOD.fire + C.n); WOOD.flare = 1.2; woodSave(); }
+  if (C.t >= 0.9) done();
 }
 function chooseChop(a) { const s = CHOP_STAND(); a.ch = null; a.logs = false; go(a, s.x, 160, 'chop', rand(60, 120), -1); return true; }
 
@@ -78,10 +136,13 @@ function splitLog() {
   if (WOOD.pieces.length > 16) WOOD.pieces.splice(0, WOOD.pieces.length - 16);
 }
 function updateWood(dt, E) {
-  if (!WOOD.loaded) { WOOD.loaded = true; try { const o = JSON.parse(localStorage.getItem(WOOD_KEY) || 'null'); if (o && isFinite(o.p)) WOOD.pile = Math.max(0, Math.min(PILE_MAX, Math.round(o.p))); } catch (e) {} }
-  const burn = (E.season !== 'summer' ? 1 / 2400 : 0) + (E.fireLit ? 1 / 1500 : 0);   // stove: a log per 40 minutes, fire: per 25
-  WOOD.use += burn * dt;
-  if (WOOD.use >= 1) { WOOD.use -= 1; if (WOOD.pile > 0) { WOOD.pile--; woodSave(); } }
+  if (!WOOD.loaded) { WOOD.loaded = true; try { const o = JSON.parse(localStorage.getItem(WOOD_KEY) || 'null'); if (o && isFinite(o.p)) WOOD.pile = Math.max(0, Math.min(PILE_MAX, Math.round(o.p))); if (o && isFinite(o.f)) WOOD.fire = Math.max(0, Math.min(FIRE_MAX, o.f)); if (o && isFinite(o.s)) WOOD.stove = Math.max(0, Math.min(STOVE_MAX, o.s)); if (o && o.o) WOOD.stoveOn = true; } catch (e) {} }
+  if (woodChores()) {
+    if (E.fireLit) WOOD.fire = Math.max(0, WOOD.fire - dt / FIRE_LOG_SEC);   // the fire burns its own logs
+    if (!E.stoveTime) WOOD.stoveOn = false;                                   // midnight, or summer: the stove goes out
+    if (WOOD.stoveOn) { WOOD.stove = Math.max(0, WOOD.stove - dt / STOVE_LOG_SEC); if (WOOD.stove <= 0) WOOD.stoveOn = false; }
+    WOOD.saveT -= dt; if (WOOD.saveT <= 0) { WOOD.saveT = 30; woodSave(); }
+  }
   if (WOOD.flare > 0) WOOD.flare -= dt;
   for (const p of WOOD.pieces) if (!p.lie) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 150 * dt; if (p.y >= p.gy) { p.y = p.gy; p.lie = true; } }
 }
@@ -94,6 +155,7 @@ function updateChopper(a, dt, E) {
     const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy); if (d < 0.6) return true;
     const st = Math.min(d, sp * dt); a.x += dx / d * st; a.y += dy / d * st; a.bmove = true; if (Math.abs(dx) > 0.3) a.face = dx > 0 ? 1 : -1; return false;
   };
+  if (C.haul) { haulStep(a, dt, C, stepTo); return; }
   const stand = CHOP_STAND();
   if (C.s === 'goto') { if (stepTo(stand.x, stand.y, 9)) { a.face = -1; C.s = 'place'; C.t = 0; } return; }
   C.t += dt;
@@ -102,14 +164,14 @@ function updateChopper(a, dt, E) {
   else if (C.s === 'strike') { if (C.t >= 0.16) { splitLog(); WOOD.logOn = false; C.n++; C.s = 'rest'; C.t = 0; } }
   else if (C.s === 'rest') { if (C.t >= 0.4) { C.s = C.n >= C.goal ? 'collect' : 'place'; C.t = 0; } }
   else if (C.s === 'collect') {   // gathers the halves into an armful
-    if (C.t >= 0.6) { WOOD.pieces.length = 0; a.logs = true; C.toFire = (E.fireLit || E.h > 13) && Math.random() < 0.35; C.s = 'carry'; }
+    if (C.t >= 0.6) { WOOD.pieces.length = 0; a.logs = true; C.toFire = fireNeeded(E); C.s = 'carry'; }   // if the fire is waiting for logs, the armful goes straight there
   } else if (C.s === 'carry') {
     const tg = C.toFire ? FIRE_SPOT() : PILE_SPOT();
     if (stepTo(tg.x, tg.y, 9)) { a.face = C.toFire ? 1 : -1; C.s = 'put'; C.t = 0; }
   } else if (C.s === 'put') {   // puts the armful down
-    if (C.t >= 0.4 && a.logs) { a.logs = false; if (C.toFire) WOOD.flare = 1.2; else { WOOD.pile = Math.min(PILE_MAX, WOOD.pile + C.n); woodSave(); } }
+    if (C.t >= 0.4 && a.logs) { a.logs = false; if (C.toFire) { WOOD.fire = Math.min(FIRE_MAX, WOOD.fire + C.n); WOOD.flare = 1.2; } else WOOD.pile = Math.min(PILE_MAX, WOOD.pile + C.n); woodSave(); }
     if (C.t >= 0.9) {
-      if (!pileHasRoom() || E.wet) { a.mode = 'idle'; a.timer = rand(4, 10); a.ch = null; return; }   // woodshed is full: enough
+      if (!pileHasRoom() || E.wet || (E.season === 'summer' && !woodUrgent(E))) { a.mode = 'idle'; a.timer = rand(4, 10); a.ch = null; return; }   // woodshed is full: enough
       C.n = 0; C.goal = 5 + Math.floor(Math.random() * 4); C.s = 'goto';
     }
   }

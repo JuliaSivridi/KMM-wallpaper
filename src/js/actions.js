@@ -8,13 +8,14 @@ const ACTIONS = [
   { id: 'snowman', ages: ['child'],          icon: '⛄', name: 'Build a snowman',  seasons: ['winter'] },
   { id: 'cones',   ages: ['child'],          icon: '🌰', name: 'Collect cones',    seasons: ['autumn'] },
   { id: 'berries', ages: ['adult', 'child'], icon: '🍓', name: 'Pick berries',     seasons: ['summer', 'autumn'] },
+  { id: 'grill',   ages: ['adult'],          icon: '🍖', name: 'Grill',            seasons: ['spring', 'summer', 'autumn'] },
   { id: 'fire',    ages: ['adult', 'child'], icon: '🔥', name: 'Sit by the fire',  seasons: [] },
 ];
 const ACT_GROUPS = [['adult', 'Adults'], ['child', 'Children'], ['all', 'Everyone']];
 const actionGroup = d => d.ages.length > 1 ? 'all' : d.ages[0];
 const SEASON_ICON = { winter: '⛄', spring: '🌱', summer: '🌻', autumn: '🍂' };
 // character mode (a.mode) → the action it performs
-const ACTION_MODE = { build: 'snowman', shovel: 'shovel', chop: 'chop', cones: 'cones', pick: 'berries' };
+const ACTION_MODE = { build: 'snowman', shovel: 'shovel', chop: 'chop', cones: 'cones', pick: 'berries', grill: 'grill' };
 const ACT_KEY = 'forest.actions.v1';
 
 let ACT_OFF = {};   // { shovel: true } — the action is disabled for everyone

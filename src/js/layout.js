@@ -16,6 +16,7 @@ function layout() {
   L.block = { x: L.cabin.x - 6, y: 150 };               // chopping block a bit in front
   L.doorX = L.cabin.x + 17;
   L.fireX = Math.round(W * 0.36); L.seatX = L.fireX - 11; L.seat2X = L.fireX + 11;
+  L.seat3X = L.fireX - 22; L.seat4X = L.fireX + 22;   // two more logs one log's length farther out and lower (people on line 163)
   L.far = []; L.near = [];
   for (let x = 0; x < W; x++) {
     L.far.push(Math.round(97 + 7 * Math.sin(x * 0.018 + 1.3) + 4 * Math.sin(x * 0.051 + 0.2) + 2 * Math.sin(x * 0.12 + 2)));
@@ -55,5 +56,6 @@ function layout() {
   for (let i = 0; i < W * 0.25; i++) for (let k = 0; k < 5; k++) r();   // the former random stars (now real ones, js/stars.js): the loop only advances random() so the clouds stay where they were
   L.clouds = []; for (let i = 0; i < 12; i++) { const bl = [], n = 3 + Math.floor(r() * 3); for (let k = 0; k < n; k++) bl.push({ dx: k * 6 - n * 3 + Math.floor(r() * 4), dy: Math.floor(r() * 3) - 1, r: 3 + Math.floor(r() * 4) }); L.clouds.push({ x: r() * W, y: 14 + Math.floor(r() * 40), v: 0.6 + r() * 1.2, bl }); }
   layoutHolidays();
+  L.grill = { x: Math.round((L.skeleton.x + L.lantern.x) / 2), y: 162 };   // the grill stands in front of the cabin, between the skeleton and the jack-o'-lantern
   layoutPuddles();
 }

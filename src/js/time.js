@@ -37,7 +37,12 @@ function env() {
   const awake = FOLK.some(a => isAwake(a.id, h));
   const fireOn = Math.max(15, Math.min(ss - 0.5, 20.5));
   const wet = (wx.kind === 'rain' || wx.kind === 'storm') && wx.int >= 0.45;
-  const fireLit = !wet && FOLK.some(a => isGrownUp(a.person) && isAwake(a.id, h)) && (h >= fireOn || h < 5);
+  // Wood is a real resource (js/wood.js): the fire needs logs in the pit, the stove logs inside. With nobody able to chop (the 🪓 action is off) the old rules apply: no logs needed.
+  const chores = woodChores();
+  const fireTime = !wet && FOLK.some(a => isGrownUp(a.person) && isAwake(a.id, h)) && (h >= fireOn || h < 5);   // the hours when the fire should burn
+  const fireLit = fireTime && (!chores || WOOD.fire > 0);
+  const sf = stoveFrom(season), stoveTime = sf !== null && h >= sf;   // the stove is heated from sf o'clock till midnight (never in summer)
+  const stoveLit = chores ? stoveTime && WOOD.stoveOn : season !== 'summer';
   const aurora = skyOn('aurora') && (Q.has('aurora') ? Q.get('aurora') === '1' : (Math.abs(WEATHER.lat) >= 55 && [8, 9, 10, 11, 0, 1, 2].includes(sm) && rng(t.nightKey)() < 0.35));
   let sun = null, moon = null;
   if (h > sr && h < ss) { const p = (h - sr) / (ss - sr); sun = { x: W * 0.06 + p * W * 0.88, y: arcY(p, skyAltPx(sunDecl(sunLon(t))), W * 0.44), p }; }
@@ -47,5 +52,5 @@ function env() {
   top = mixHex(top, SKY.tTop, tw * 0.45); hor = mixHex(hor, SKY.tHor, tw * 0.75);
   const grey = clamp((wx.cover - 55) / 45, 0, 1) * 0.75, gcol = mixHex('#141a28', '#9aa2b2', d);
   top = mixHex(top, gcol, grey); hor = mixHex(hor, mixHex(gcol, '#c4cad4', d * 0.5), grey);
-  return { h, sr, ss, d, tw, season, calSeason, snowQ: sc.q, S, awake, fireLit, aurora, sun, moon, top, hor, month: sm, wx, wet, hal: halloweenState(t), ny: newYearState(t) };
+  return { h, sr, ss, d, tw, season, calSeason, snowQ: sc.q, S, awake, fireLit, aurora, sun, moon, top, hor, month: sm, wx, wet, fireTime, stoveTime, stoveLit, hal: halloweenState(t), ny: newYearState(t) };
 }

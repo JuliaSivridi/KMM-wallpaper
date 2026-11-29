@@ -138,6 +138,8 @@ function buildLand(E) {
   R(gf, f - 5, 158, 2, 2, st); R(gf, f - 3, 159, 2, 1, st2); R(gf, f + 2, 159, 2, 1, st2); R(gf, f + 4, 158, 2, 2, st); R(gf, f - 1, 160, 2, 1, st);
   R(gf, f - 3, 157, 6, 1, '#5a3a22'); R(gf, f - 2, 156, 4, 1, '#6b4a2f');
   for (const s of [L.seatX, L.seat2X]) { R(gf, s - 4, 157, 9, 3, '#6b4a2f'); R(gf, s - 4, 157, 9, 1, S.snow ? '#eef3f8' : '#80593a'); R(gf, s - 4, 157, 1, 3, '#b08a5c'); R(gf, s + 4, 157, 1, 3, '#b08a5c'); }
+  const gl = lcx[layerOf(160.5)];   // two more logs, rows 160–162: people sit on them on line 163; they lie in the layer of line 160, under everything that stands there
+  for (const s of [L.seat3X, L.seat4X]) { R(gl, s - 4, 160, 9, 3, '#6b4a2f'); R(gl, s - 4, 160, 9, 1, S.snow ? '#eef3f8' : '#80593a'); R(gl, s - 4, 160, 1, 3, '#b08a5c'); R(gl, s + 4, 160, 1, 3, '#b08a5c'); }
   const gd = lcx[LAST_LAYER];
   if (S.snow) for (const d of L.drifts) { R(gd, d.x + 2, d.y - 1, d.w - 4, 1, '#f6f9fc'); R(gd, d.x, d.y, d.w, 3, '#f6f9fc'); R(gd, d.x + 1, d.y + 3, d.w - 2, 1, S.shade); }
 }
@@ -206,7 +208,7 @@ function shade(s, E) {
 // Everything drawn over the layer cache: each object has a base y (which determines the layer and order), or an over flag (over the whole segment: seg — segment number,
 // last by default), or l — an explicit layer (footprints on the ground).
 function sceneItems(E) {
-  return [...FOLK.map(a => ({ y: a.y, x: a.x, d: c => drawAgent(c, a, E) })), ...aniItems(E), ...snowItems(), ...woodItems(E.S), ...coneItems(), ...holidayItems(E), ...pathItems(E), ...puddleItems(E),
+  return [...FOLK.map(a => ({ y: a.y, x: a.x, d: c => drawAgent(c, a, E) })), ...aniItems(E), ...snowItems(), ...woodItems(E.S), ...coneItems(), ...grillItems(), ...holidayItems(E), ...pathItems(E), ...puddleItems(E),
     { over: true, seg: 0, y: 0, x: 0, d: c => drawSmoke(c) }];
 }
 function drawSmoke(s) { for (const p of P.smoke) { const age = 1 - p.life / p.max, sz = age > 0.4 ? 2 : 1; R(s, p.x, p.y, sz, sz, rgba('#cfd2da', (p.life / p.max) * 0.45)); } }
@@ -274,7 +276,7 @@ function draw(E) {
   const night = 1 - E.d, win = FOLK.some(a => a.hidden && isAwake(a.id, E.h));   // light — only if someone is awake inside (sleepers and those outside don't count)
   g.globalCompositeOperation = 'lighter';
   if (win) { const wx = L.cabin.x + 7, wy = L.cabin.base - 6; disc(g, wx, wy, 10, rgba('#ffb347', 0.05 * night + 0.02)); disc(g, wx, wy, 6, rgba('#ffb347', 0.08 * night + 0.03)); }
-  if (E.fireLit) { const k = (0.3 + 0.7 * night) * (0.8 + Math.random() * 0.2) * (WOOD.flare > 0 ? 1.5 : 1); disc(g, L.fireX, 154, 22, rgba('#ff8a30', 0.05 * k)); disc(g, L.fireX, 154, 14, rgba('#ff8a30', 0.08 * k)); disc(g, L.fireX, 155, 8, rgba('#ffa040', 0.12 * k)); }
+  if (E.fireLit) { const k = (0.3 + 0.7 * night) * (0.8 + Math.random() * 0.2) * (WOOD.flare > 0 ? 1.5 : 1); disc(g, L.fireX, 155, 32, rgba('#ff8a30', 0.03 * k)); disc(g, L.fireX, 154, 22, rgba('#ff8a30', 0.05 * k)); disc(g, L.fireX, 154, 14, rgba('#ff8a30', 0.08 * k)); disc(g, L.fireX, 155, 8, rgba('#ffa040', 0.12 * k)); }
   for (const f of P.flies) { const a = Math.sin(T * 2.2 + f.ph); if (a > 0.05) R(g, f.x, f.y, 1, 1, rgba('#d9ff70', a * 0.9 * night)); }
   halGlow(g, E);
   g.globalCompositeOperation = 'source-over';

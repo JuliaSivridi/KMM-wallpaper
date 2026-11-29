@@ -12,6 +12,7 @@ function step(dt) {
   updateTracks(dt, E);
   updateWood(dt, E);
   updateCones(dt, E);
+  updateGrill(dt, E);
   updateEvents(dt, E);
   updateAnimals(dt, E);
   updateGhosts(dt, E);

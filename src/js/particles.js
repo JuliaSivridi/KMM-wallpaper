@@ -7,7 +7,7 @@ function updateParticles(dt, E) {
   P.smT -= dt;
   if (P.smT <= 0) {
     P.smT = 0.4;
-    if (E.season !== 'summer') P.smoke.push({ x: L.cabin.x + 6, y: L.cabin.base - 23, vx: wd * ws * rand(1.5, 3.5), vy: rand(-5, -3.5), life: 5, max: 5 });
+    if (E.stoveLit) P.smoke.push({ x: L.cabin.x + 6, y: L.cabin.base - 23, vx: wd * ws * rand(1.5, 3.5), vy: rand(-5, -3.5), life: 5, max: 5 });
     if (E.fireLit) P.smoke.push({ x: L.fireX, y: 150, vx: wd * ws * rand(0.5, 2.5), vy: rand(-6, -4), life: 3.5, max: 3.5 });
   }
   for (const s of P.smoke) { s.x += s.vx * dt; s.y += s.vy * dt; s.vx += dt * 0.3 * ws * wd; s.life -= dt; }
