@@ -128,3 +128,6 @@ canvas { display: block; width: 100vw; height: 100vh; image-rendering: pixelated
 #holidays-panel .hol-sub { margin: 6px 0 0 14px; }
 #holidays-panel .hol-sub.off { opacity: .45; }
 #holidays-panel .hol-sub .lv-row { flex: 1 0 100%; margin: 4px 0 0; }   /* the ghosts: a row of their own */
+
+/* Birthday field in the person's settings: a wrong date */
+#ui-editor input[type=text].bad { border-color: #e06060; }

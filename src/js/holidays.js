@@ -12,6 +12,8 @@ const HOLIDAYS = [
     { id: 'web', icon: '🕸️', name: 'Web and spider' }, { id: 'garlands', icon: '💡', name: 'Garlands' }, { id: 'ghosts', icon: '👻', name: 'Ghosts', event: 'ghosts' }] },
   { id: 'newyear', icon: '🎄', name: 'New Year', when: '15 December – 14 January', decor: [
     { id: 'tree', icon: '🎄', name: 'Christmas tree' }, { id: 'garlands', icon: '💡', name: 'Garlands' }] },
+  { id: 'birthday', icon: '🎂', name: 'Birthdays', when: 'the date in a person\'s Settings (Born)', decor: [
+    { id: 'hats', icon: '🥳', name: 'Party hats' }, { id: 'garlands', icon: '💡', name: 'Garlands' }, { id: 'cake', icon: '🎂', name: 'Cake' }, { id: 'gifts', icon: '🎁', name: 'Gifts' }] },
 ];
 const HOLIDAY_KEY = 'forest.holidays.v1';
 let HOLIDAY_OFF = {};   // { halloween: true } — the whole holiday is absent; { 'halloween.pumpkins': true } — only that decoration is absent (the ghosts are an event, their level is in js/events.js)
@@ -155,15 +157,16 @@ function drawGarlandWire(g, G) {
 }
 // Adds the holiday's statics to the buildLand list: [depth, drawer].
 function halLand(items, E) {
+  bdayLand(items, E);
   nyLand(items, E);
   if (!E.hal) return;
   if (decorOn('halloween', 'pumpkins')) for (let i = 0; i < E.hal.n; i++) { const p = L.pumpkins[i]; if (p) items.push([p.y + 0.3, c => drawPumpkin(c, p, E.S)]); }
   if (L.web && decorOn('halloween', 'web')) items.push([L.web.base, c => drawWeb(c, L.web)]);
-  if (decorOn('halloween', 'garlands')) for (const G of L.garlands) items.push([G.base, c => drawGarlandWire(c, G)]);
+  if (decorOn('halloween', 'garlands') && !bdayGar(E)) for (const G of L.garlands) items.push([G.base, c => drawGarlandWire(c, G)]);
 }
 // Jack-o'-lantern and spider in the depth-sorted object list (the spider sits at the web's depth, right after it).
 function holidayItems(E) {
-  const o = nyItems(E);
+  const o = nyItems(E).concat(bdayItems(E));
   if (!E.hal) return o;
   if (decorOn('halloween', 'lantern')) o.push({ y: L.lantern.y, x: L.lantern.x, d: c => drawLantern(c) });
   if (decorOn('halloween', 'skeleton')) o.push({ y: L.skeleton.y, x: L.skeleton.x, d: c => drawSkeleton(c) });
@@ -217,9 +220,9 @@ const halLit = E => clamp((0.75 - E.d) / 0.45, 0, 1);
 const HAL_COL = ['#ff8a1e', '#a35cff'];
 // Soft glow: called with globalCompositeOperation = 'lighter'.
 function halGlow(g, E) {
-  nyGlow(g, E);
+  nyGlow(g, E); bdayGlow(g, E);
   const k = E.hal ? halLit(E) : 0; if (k <= 0) return;
-  if (decorOn('halloween', 'garlands')) for (const G of L.garlands) for (const b of G.bulbs) disc(g, b.x + 1, b.y + 1, 3, rgba(HAL_COL[b.c], 0.07 * k * (0.7 + 0.3 * Math.sin(T * 2.4 + b.ph))));
+  if (decorOn('halloween', 'garlands') && !bdayGar(E)) for (const G of L.garlands) for (const b of G.bulbs) disc(g, b.x + 1, b.y + 1, 3, rgba(HAL_COL[b.c], 0.07 * k * (0.7 + 0.3 * Math.sin(T * 2.4 + b.ph))));
   if (decorOn('halloween', 'lantern')) { const f = 0.8 + Math.random() * 0.2, q = L.lantern;
     disc(g, q.x, q.y - 3, 10, rgba('#ff9a2a', 0.05 * k * f)); disc(g, q.x, q.y - 3, 5, rgba('#ffb040', 0.09 * k * f)); }
   if (decorOn('halloween', 'skeleton')) { const s = L.skeleton, f2 = 0.8 + Math.random() * 0.2;   // skull eyes
@@ -227,9 +230,9 @@ function halGlow(g, E) {
 }
 // Glowing pixels: garland bulbs and the jack-o'-lantern's eyes and mouth (over the night dimming).
 function halBulbs(g, E) {
-  nyBulbs(g, E);
+  nyBulbs(g, E); bdayBulbs(g, E);
   const k = E.hal ? halLit(E) : 0; if (k <= 0) return;
-  if (decorOn('halloween', 'garlands')) for (const G of L.garlands) for (const b of G.bulbs) R(g, b.x, b.y, 2, 2, rgba(HAL_COL[b.c], k * (0.75 + 0.25 * Math.sin(T * 2.4 + b.ph))));
+  if (decorOn('halloween', 'garlands') && !bdayGar(E)) for (const G of L.garlands) for (const b of G.bulbs) R(g, b.x, b.y, 2, 2, rgba(HAL_COL[b.c], k * (0.75 + 0.25 * Math.sin(T * 2.4 + b.ph))));
   if (decorOn('halloween', 'lantern')) { const q = L.lantern, left = q.x - 4, top = q.y - 7, a = k * (0.8 + Math.random() * 0.2);
     LANT.forEach((row, j) => { for (let i = 0; i < 8; i++) if (row[i] === 'E') R(g, left + i, top + j, 1, 1, rgba('#ffc84a', a)); }); }
   if (decorOn('halloween', 'skeleton')) { const s = L.skeleton, sl = s.x - 4, st = s.y - SKEL.length, a2 = k * (0.8 + Math.random() * 0.2);
@@ -324,17 +327,17 @@ function drawNyWire(g, G) {
 }
 // Holiday statics into the ground cache: garland wires.
 function nyLand(items, E) {
-  if (!E.ny || !decorOn('newyear', 'garlands')) return;
+  if (!E.ny || !decorOn('newyear', 'garlands') || bdayGar(E)) return;
   for (const G of L.nyGarlands) items.push([G.base, c => drawNyWire(c, G)]);
 }
 // Soft glow of the garlands (under 'lighter').
 function nyGlow(g, E) {
-  const k = E.ny && decorOn('newyear', 'garlands') ? halLit(E) : 0; if (k <= 0) return;
+  const k = E.ny && decorOn('newyear', 'garlands') && !bdayGar(E) ? halLit(E) : 0; if (k <= 0) return;
   for (const G of L.nyGarlands) for (const b of G.bulbs) disc(g, b.x + 1, b.y + 1, 3, rgba(NY_GAR[b.c], 0.07 * k * (0.7 + 0.3 * Math.sin(T * 2.2 + b.ph))));
 }
 // Glowing garland pixels over the night dimming (fir-tree bulbs and star are drawn with the tree, see drawXmasTree).
 function nyBulbs(g, E) {
-  const k = E.ny && decorOn('newyear', 'garlands') ? halLit(E) : 0; if (k <= 0) return;
+  const k = E.ny && decorOn('newyear', 'garlands') && !bdayGar(E) ? halLit(E) : 0; if (k <= 0) return;
   for (const G of L.nyGarlands) for (const b of G.bulbs) R(g, b.x, b.y, 2, 2, rgba(NY_GAR[b.c], k * (0.75 + 0.25 * Math.sin(T * 2.2 + b.ph))));
 }
 // Fir-tree lights: glowing bulb and star pixels without the night dimming. Drawn straight to the screen at the segment boundary (BREAKS in render.js, like the fire):

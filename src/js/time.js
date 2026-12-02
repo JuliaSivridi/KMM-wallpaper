@@ -52,5 +52,5 @@ function env() {
   top = mixHex(top, SKY.tTop, tw * 0.45); hor = mixHex(hor, SKY.tHor, tw * 0.75);
   const grey = clamp((wx.cover - 55) / 45, 0, 1) * 0.75, gcol = mixHex('#141a28', '#9aa2b2', d);
   top = mixHex(top, gcol, grey); hor = mixHex(hor, mixHex(gcol, '#c4cad4', d * 0.5), grey);
-  return { h, sr, ss, d, tw, season, calSeason, snowQ: sc.q, S, awake, fireLit, aurora, sun, moon, top, hor, month: sm, wx, wet, fireTime, stoveTime, stoveLit, hal: halloweenState(t), ny: newYearState(t) };
+  return { h, sr, ss, d, tw, season, calSeason, snowQ: sc.q, S, awake, fireLit, aurora, sun, moon, top, hor, month: sm, wx, wet, fireTime, stoveTime, stoveLit, hal: halloweenState(t), ny: newYearState(t), bday: bdayState(t) };
 }

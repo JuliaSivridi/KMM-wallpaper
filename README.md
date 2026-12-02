@@ -13,8 +13,9 @@ people, looks, daily routine. Plain JavaScript, no dependencies, wrapped in a [T
 - A real starry sky: the stars stand where they really are for your place and time and turn during the night (Orion in winter, the Summer Triangle in summer); shooting stars and seven meteor showers (Perseids, Geminids and others) that fly away from their radiants.
 - Seasons by the calendar, real weather from [Open-Meteo](https://open-meteo.com) (rain, snow, fog, thunderstorms, wind with its direction: clouds, rain, snow and smoke go with the wind), puddles after rain that mirror the sky, and sometimes a rainbow.
 - Snow by the weather: a real snowfall whitens the ground in spots even in April, October or November, and it stays until it melts.
-- A family of any size, built in an in-app constructor: age, height, hairstyle, clothes, colours, wake/sleep times, temper.
+- A family of any size, built in an in-app constructor: age, height, hairstyle, clothes, colours, birthday, wake/sleep times, temper.
 - Holiday costumes for Halloween and New Year (🎭 in the family list): hats, ears, antlers, a ghost sheet, a skeleton, a witch robe, a pumpkin suit and more.
+- Birthdays: put a date in a person's card (⚙, the "Born" row); that day the whole family wears party hats, the trees carry multicoloured garlands, a cake with candles in the shape of the age stands by the fire and gifts lie by the cabin wall (switchable in the holidays panel).
 - Things to do: sitting by the fire, picking berries, building a snowman, clearing the path, chopping firewood, collecting cones, grilling (and a meal by the fire afterwards).
 - Firewood is a real resource: the fire pit and the cabin stove burn their own logs, adults chop and carry them, and the stove is lit in the evening (never in summer).
 - Hares, squirrels, a hedgehog by the cabin in the evening, a fox (in winter it hunts mice, diving into the snow), a moose far in the forest and birds, each species with its own frequency (off / rare / normal / often); Halloween and New Year decorations, each switchable separately (the ghosts have frequency levels too).
@@ -88,6 +89,7 @@ Open `src/index.html` in any modern browser. Handy parameters for testing:
 | `&wind=270` | the direction the wind comes from, in degrees (270 — west) |
 | `&puddles=1` / `&puddles=0` | puddles at full size / no puddles |
 | `&rainbow=1` / `&rainbow=0` | a rainbow in the daytime (e.g. `?hour=8`) / never |
+| `&bday=1` | everybody has a birthday today (the age comes from the date in the card) |
 | `&moon=0.5` | the Moon's phase (0 — new, 0.5 — full); e.g. `?moon=0.5&hour=23` |
 
 The parameters work only in the browser; the app has no address bar.

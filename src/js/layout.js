@@ -56,6 +56,7 @@ function layout() {
   for (let i = 0; i < W * 0.25; i++) for (let k = 0; k < 5; k++) r();   // the former random stars (now real ones, js/stars.js): the loop only advances random() so the clouds stay where they were
   L.clouds = []; for (let i = 0; i < 12; i++) { const bl = [], n = 3 + Math.floor(r() * 3); for (let k = 0; k < n; k++) bl.push({ dx: k * 6 - n * 3 + Math.floor(r() * 4), dy: Math.floor(r() * 3) - 1, r: 3 + Math.floor(r() * 4) }); L.clouds.push({ x: r() * W, y: 14 + Math.floor(r() * 40), v: 0.6 + r() * 1.2, bl }); }
   layoutHolidays();
+  layoutBirthday();
   L.grill = { x: Math.round((L.skeleton.x + L.lantern.x) / 2), y: 162 };   // the grill stands in front of the cabin, between the skeleton and the jack-o'-lantern
   layoutPuddles();
 }

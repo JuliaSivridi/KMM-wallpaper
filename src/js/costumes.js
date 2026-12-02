@@ -60,6 +60,11 @@ const COSTUMES = [
     tall:  { rows: [_8, _8, _8, _8, _8, _8, _8, '....ZZZ.', '....GGG.', '..ZZZZZ.', '..Z.Z.Z.', _8], S: ['....ZZZZ'] },
     kid:   { rows: [_6, _6, _6, _6, '..ZZ..', '..GG..', '.ZZZZ.', _6], S: ['..ZZZZ'] } },
 ];
+// Birthday party hats: everybody wears one on a birthday, whatever was chosen in 🎭 (the body costume of a running holiday stays); the colours go by the place in the family.
+[['#e8404a', '#ffe14d', '#4dc3ff'], ['#3f7fe0', '#f4f4f4', '#ff6fc8'], ['#3fb35a', '#ff9a2e', '#ffe14d'], ['#9a4dd6', '#ff8fb3', '#f4f4f4']].forEach(([x, m, n], i) => COSTUMES.push({
+  id: 'party' + i, holiday: 'birthday', slot: 'head', icon: '🥳', name: 'Party hat ' + (i + 1), pal: { x, m, n },
+  adult: { ex: 4, clip: 1, rows: ['.....n..', '.....x..', '.....mm.', '....xxx.', '....mmmm', '....xxxx'] },
+  kid:   { ex: 3, clip: 1, rows: ['...n..', '...x..', '..mm..', '..xxx.'] } }));
 const COSTUME_BY_ID = Object.fromEntries(COSTUMES.map(c => [c.id, c]));
 const costumeById = id => COSTUME_BY_ID[id] || null;
 const COSTUME_SLOTS = [['head', 'Head'], ['body', 'Body']];
@@ -88,7 +93,9 @@ function costumeKeyOf(h, s) {
 }
 function activeCostume(p, E) {
   const h = E.hal ? 'halloween' : E.ny ? 'newyear' : null;
-  return h ? costumeKeyOf(h, costumeSel(p, h)) : null;
+  const key = h ? costumeKeyOf(h, costumeSel(p, h)) : null;
+  if (E.bday && typeof decorOn === 'function' && decorOn('birthday', 'hats')) return 'party' + (Math.max(0, (window.FAMILY || []).indexOf(p)) % 4) + '|' + (key ? key.split('|')[1] : '');
+  return key;
 }
 function costumeParts(key) {
   const [a, b] = String(key).split('|');

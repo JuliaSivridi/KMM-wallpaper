@@ -13,6 +13,7 @@ const edFollows= document.getElementById('ed-follows');
 const edDone   = document.getElementById('ed-done');
 const edCancel = document.getElementById('ed-cancel');
 const edActions= document.getElementById('ed-actions');
+const edBday  = document.getElementById('ed-bday');
 
 let editingPerson = null, draft = null;
 const editorPanel = { cancel: () => closeEditor() };
@@ -77,6 +78,7 @@ function openEditor(person) {
   editingPerson = person;
   draft = JSON.parse(JSON.stringify(person));
   edName.value = draft.name;
+  edBday.value = draft.birthday || ''; edBday.classList.remove('bad');
   edWake.value = draft.wakeAt;
   edWakeV.textContent = fmtH(draft.wakeAt);
   edSleep.value = draft.sleepAt;
@@ -97,6 +99,7 @@ function closeEditor() {
   renderFamilyList();
 }
 
+edBday.addEventListener('input', () => { const v = edBday.value.trim(); edBday.classList.toggle('bad', !!v && !parseBirthday(v)); });
 edName.addEventListener('input', () => { if (draft) draft.name = edName.value; });
 edWake.addEventListener('input', () => {
   if (!draft) return;
@@ -110,7 +113,13 @@ edSleep.addEventListener('input', () => {
   edSleepV.textContent = fmtH(v);
 });
 edDone.addEventListener('click', () => {
-  if (editingPerson && draft) { Object.assign(editingPerson, draft); saveToStorage(); }
+  if (editingPerson && draft) {
+    const v = edBday.value.trim();
+    if (v && !parseBirthday(v)) { edBday.classList.add('bad'); return; }   // a wrong date: the panel stays open
+    Object.assign(editingPerson, draft);
+    if (v) editingPerson.birthday = normBirthday(v); else delete editingPerson.birthday;
+    saveToStorage();
+  }
   closeEditor();
 });
 edCancel.addEventListener('click', closeEditor);

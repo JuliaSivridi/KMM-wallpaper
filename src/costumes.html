@@ -43,7 +43,7 @@ const S = window.SWATCH, $ = id => document.getElementById(id);
 const P = { age: 'adult', height: 0, skin: S.skin[1], hair: S.hair[0], hairstyle: 'short', outfit: 'top-bottom', dressColor: S.cloth[0],
   topColor: S.cloth[3], bottomColor: S.cloth[1], bottomKind: 'pants', sleeves: 'long', shoes: S.shoes[1], hat: 'none', hatColor: S.cloth[0] };
 let sel = { head: 'witch', body: '' };   // chosen head and body costumes (any holiday, they can be mixed here)
-const HOL = { halloween: '🎃 Halloween', newyear: '🎄 New Year' };
+const HOL = { halloween: '🎃 Halloween', newyear: '🎄 New Year', birthday: '🎂 Birthday' };
 const costumeKey = () => sel.head || sel.body ? sel.head + '|' + sel.body : null;
 
 function buttons(el, items, isOn, pick) {

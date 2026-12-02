@@ -220,7 +220,7 @@ function drawForeground(sf, E) {
   const wint = E.season === 'winter', sw0 = E.S;
   for (const u of L.tufts) {
     if (wint && !u.dry) continue;
-    if (E.hal && decorOn('halloween', 'skeleton') && Math.abs(u.x - L.skeleton.x) <= 5) continue;   // under the skeleton (Halloween) no grass grows, otherwise it covers its legs
+    if (bdayCakeOn(E) && Math.abs(u.x - L.cake.x) <= 11) continue; if (E.hal && decorOn('halloween', 'skeleton') && Math.abs(u.x - L.skeleton.x) <= 5) continue;   // under the skeleton (Halloween) no grass grows, otherwise it covers its legs
     const sw = Math.round(Math.sin(T * (1.6 + E.wx.wind * 0.3) + u.x * 0.35) * (0.8 + Math.min(1.2, E.wx.wind / 6)));
     for (const b of u.bl) { const c = b.c ? sw0.grassA : sw0.grassB; R(sf, u.x + b.dx, u.y - b.h + 1, 1, b.h - 1, c); R(sf, u.x + b.dx + sw, u.y - b.h, 1, 1, c); }
   }
