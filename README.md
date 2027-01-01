@@ -18,7 +18,7 @@ people, looks, daily routine. Plain JavaScript, no dependencies, wrapped in a [T
 - Birthdays: put a date in a person's card (⚙, the "Born" row); that day the whole family wears party hats, the trees carry multicoloured garlands, a cake with candles in the shape of the age stands by the fire and gifts lie by the cabin wall (switchable in the holidays panel).
 - Things to do: sitting by the fire, picking berries, building a snowman, clearing the path, chopping firewood, collecting cones, grilling (and a meal by the fire afterwards).
 - Firewood is a real resource: the fire pit and the cabin stove burn their own logs, adults chop and carry them, and the stove is lit in the evening (never in summer).
-- Hares, squirrels, a hedgehog by the cabin in the evening, a fox (in winter it hunts mice, diving into the snow), a moose far in the forest and birds, each species with its own frequency (off / rare / normal / often); Halloween and New Year decorations, each switchable separately (the ghosts have frequency levels too).
+- Hares, squirrels, a hedgehog by the cabin in the evening, a fox (in winter it hunts mice, diving into the snow), a moose far in the forest and birds (a woodpecker drumming on a trunk by day, an owl on a pine at night), each species with its own frequency (off / rare / normal / often); Halloween and New Year decorations, each switchable separately (the ghosts have frequency levels too); in the New Year evenings fireworks now and then burst over the treetops.
 - Panels hidden in the top-left corner of the screen (hover to show them): time, weather, sky and nature switches, season, animals, holidays, coordinates, family, settings files.
 
 The full description of the game (what it does and how it is built) is in the specification:
@@ -84,7 +84,7 @@ Open `src/index.html` in any modern browser. Handy parameters for testing:
 | `&speed=120` | speeds time up (time-lapse) |
 | `&aurora=1` | turns the northern lights on |
 | `&animals=fast` | all random events (animals, birds, ghosts, shooting stars) about every 7 seconds; `&events=fast` does the same |
-| `&ghosts=fast`, `&meteors=fast`, `&hare=fast` | speeds up one event (the id of any event) |
+| `&ghosts=fast`, `&meteors=fast`, `&hare=fast`, `&fireworks=fast` | speeds up one event (the id of any event) |
 | `&snow=1` / `&snow=0` | snow lies / bare ground (in April, October, November), e.g. `?month=11&snow=1` |
 | `&wind=270` | the direction the wind comes from, in degrees (270 — west) |
 | `&puddles=1` / `&puddles=0` | puddles at full size / no puddles |

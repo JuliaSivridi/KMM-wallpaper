@@ -30,4 +30,4 @@ settings.json
 # Build output (the src-tauri/.gitignore already has these, just in case)
 src-tauri/target/
 src-tauri/gen/schemas/
-
+codestate.txt

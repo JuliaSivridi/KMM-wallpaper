@@ -249,6 +249,7 @@ function draw(E) {
   const nClouds = Math.round(cov * L.clouds.length);
   for (const c of L.clouds.slice(0, nClouds)) { for (const b of c.bl) disc(g, c.x + b.dx, c.y + b.dy + 1, b.r, cs); for (const b of c.bl) disc(g, c.x + b.dx, c.y + b.dy, b.r, cb); }
   drawRainbow(g, E);
+  drawFireworks(g, E);   // New Year fireworks (js/holidays.js): in the sky, behind the forest
 
   // scene (everything dimmed at night): segments separated by glowing objects (BREAKS)
   const byLayer = lands.map(() => []), over = [], byY = (p, q) => p.y - q.y || p.x - q.x, lastSeg = sgx.length - 1;
@@ -283,4 +284,5 @@ function draw(E) {
   if (win) { R(g, L.cabin.x + 5, L.cabin.base - 7, 2, 3, '#ffd27a'); R(g, L.cabin.x + 8, L.cabin.base - 7, 1, 3, '#ffd27a'); }
   for (const z of P.zz) glyphZ(g, z.x, z.y, rgba('#e8ecff', Math.min(1, z.life / 2) * 0.8));
   halBulbs(g, E);
+  owlEyes(g, E);
 }

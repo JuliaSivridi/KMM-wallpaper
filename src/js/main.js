@@ -17,6 +17,7 @@ function step(dt) {
   updateAnimals(dt, E);
   updateGhosts(dt, E);
   updateMeteors(dt, E);
+  updateFireworks(dt, E);
   updateParticles(dt, E);
   draw(E);
 }

@@ -98,7 +98,7 @@ const PAL = {
   moose: { summer: { B: '#4a3224', b: '#66503f', A: '#b59a6a', E }, winter: { B: '#52463e', b: '#8c7e72', A: '#b59a6a', E } },
   hedgehog: { summer: { S: '#5a4636', s: '#9a8060', f: '#d9bf9c', k: '#1a1410' }, winter: { S: '#5a4636', s: '#9a8060', f: '#d9bf9c', k: '#1a1410' } },
 };
-for (const sp of ['sparrow', 'tit', 'bullfinch', 'crow', 'magpie', 'jackdaw']) PAL[sp] = { summer: BIRD_PAL[sp], winter: BIRD_PAL[sp] };
+for (const sp of ['sparrow', 'tit', 'bullfinch', 'crow', 'magpie', 'jackdaw', 'woodpecker', 'owl']) PAL[sp] = { summer: BIRD_PAL[sp], winter: BIRD_PAL[sp] };
 
 const small = ['sit', 'peck', 'flyA', 'flyB', 'fold'], smallCap = { sit: 'perched', peck: 'pecking', flyA: 'flying, wings up', flyB: 'flying, wings down', fold: 'flying, wings folded' };
 const bigCap = p => ({ [p + 'A']: 'wings up', [p + 'B']: 'wings down', [p + 'G']: 'gliding', [p + 'S']: 'perched' });
@@ -114,6 +114,8 @@ const ANIMALS = [
   { id: 'crow', name: '🐦 Crow', table: 'BIRD_SPR', frames: ['crowA', 'crowB', 'crowG', 'crowS'], cap: bigCap('crow') },
   { id: 'magpie', name: '🐦 Magpie', table: 'BIRD_SPR', frames: ['magA', 'magB', 'magG', 'magS'], cap: bigCap('mag') },
   { id: 'jackdaw', name: '🐦 Jackdaw', table: 'BIRD_SPR', frames: ['jA', 'jB', 'jG', 'jS'], cap: { jA: 'wings up', jB: 'wings down', jG: 'gliding', jS: 'perched' } },
+  { id: 'woodpecker', name: '🐦 Woodpecker', table: 'BIRD_SPR', frames: ['wpA', 'wpB', 'wpF', 'wpS', 'wpP'], cap: { wpA: 'flying, wings up', wpB: 'flying, wings down', wpF: 'flying, wings folded', wpS: 'on the trunk', wpP: 'pecking' }, note: 'On the trunk frames the trunk is to the right of the bird.' },
+  { id: 'owl', name: '🦉 Owl', table: 'BIRD_SPR', frames: ['owA', 'owG', 'owB', 'owFront', 'owSide', 'owBody'], cap: { owA: 'wings up', owG: 'gliding', owB: 'wings down', owFront: 'head: to the viewer', owSide: 'head: sideways', owBody: 'sitting body' }, note: 'A sitting owl is a head frame on top of the body frame.' },
 ];
 const BGS = [['checker', 'Transparent'], ['summer', 'Grass'], ['winter', 'Snow']], GROUND = { summer: '#4f8d36', winter: '#e6edf4' };
 const MODES = [['table', 'This table'], ['changed', 'Only changed frames'], ['all', 'All tables']];

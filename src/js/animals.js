@@ -14,7 +14,9 @@ const FAUNA = {
           { id: 'bullfinch', icon: '🐤', name: 'Bullfinch', gap: E => winterE(E) ? 1957 : 4891, run: () => spawnBirds('small', 'bullfinch') },
           { id: 'crow', icon: '🐦', name: 'Crow', gap: 1957, run: () => spawnBirds('big', 'crow') },
           { id: 'magpie', icon: '🐦', name: 'Magpie', gap: 1957, run: () => spawnBirds('big', 'magpie') },
-          { id: 'jackdaw', icon: '🐦', name: 'Jackdaws (flock)', gap: 5625, run: () => spawnBirds('flock', 'jackdaw') }],
+          { id: 'jackdaw', icon: '🐦', name: 'Jackdaws (flock)', gap: 5625, run: () => spawnBirds('flock', 'jackdaw') },
+          { id: 'woodpecker', icon: '🐦', name: 'Woodpecker', gap: 1957, run: () => spawnWoodpecker() },
+          { id: 'owl', icon: '🦉', name: 'Owl', gap: 7200, night: true, when: '23:00–05:00', can: E => E.h >= 23 || E.h < 5, run: () => spawnOwl() }],
 };
 const faunaOn = id => evLevel(id) !== 'off';
 // Species switched off while already on the scene are removed immediately.
@@ -22,7 +24,7 @@ function purgeFauna() { for (const a of ANI) if (!faunaOn(a.kind === 'bird' ? a.
 // In the test mode "fast" all animals together (and all birds together) appear about every 7 seconds: every species keeps its share.
 const fastOf = gap => E => EV_FAST_ALL ? 7 * (typeof gap === 'function' ? gap(E) : gap) / FAUNA_GROUP_GAP : 7;   // ?events=fast: every species keeps its share; ?<id>=fast: that one every ~7 s
 for (const grp of ['animals', 'birds'])
-  for (const d of FAUNA[grp]) defineEvent({ id: d.id, group: grp, icon: d.icon, name: d.name, gap: d.gap, when: d.when, fast: fastOf(d.gap), can: E => !E.wet && (grp === 'animals' || E.d > 0.25) && (!d.can || d.can(E)), run: d.run });
+  for (const d of FAUNA[grp]) defineEvent({ id: d.id, group: grp, icon: d.icon, name: d.name, gap: d.gap, when: d.when, fast: fastOf(d.gap), can: E => !E.wet && (grp === 'animals' || d.night || E.d > 0.25) && (!d.can || d.can(E)), run: d.run });
 function aniPal(kind, E, dep) {
   const w = E.season === 'winter', hz = dep >= 1 ? 0 : hazeOf(dep) * 0.6, fog = c => hz ? mixHex(c, E.S.hillNear, hz) : c;
   if (kind === 'moose') return { B: fog(w ? '#52463e' : '#4a3224'), b: fog(w ? '#8c7e72' : '#66503f'), A: fog('#b59a6a'), E: '#111111' };
@@ -153,7 +155,118 @@ function spawnBirds(size, sp) {
     ANI.push(b);
   }
 }
+// Woodpecker and owl: both fly to a foreground trunk (the woodpecker clings to its side, the owl sits on a branch of a pine).
+const perchTrees = () => L.trees.filter(t => t.base >= 146 && t.x > 15 && t.x < W - 15);
+const trunkW = t => t.type === 'p' ? 3 : 2;
+function spawnWoodpecker() {
+  const trees = perchTrees();
+  if (!trees.length || ANI.some(a => a.sp === 'woodpecker')) return;
+  const dir = Math.random() < 0.5 ? 1 : -1;
+  const a = { kind: 'bird', size: 'wood', sp: 'woodpecker', x: dir > 0 ? -8 : W + 8, y: rand(55, 90), dir, ph: 0, t: 0, trees: Math.random() < 0.5 ? 2 : 1, chips: [] };
+  woodpeckerTo(a, trees[Math.floor(Math.random() * trees.length)]);
+  ANI.push(a);
+}
+function woodpeckerTo(a, tree) {
+  const side = a.x < tree.x ? -1 : 1;   // the side of the trunk it comes from
+  a.tree = tree; a.state = 'fly';
+  a.target = { x: side < 0 ? tree.x - 2 : tree.x + trunkW(tree) + 2, y: tree.base - Math.round(tree.h * rand(0.25, 0.35)), face: -side };
+}
+// Flies straight to a.target; true on arrival.
+function flyStep(a, dt, speed) {
+  const dx = a.target.x - a.x, dy = a.target.y - a.y, dist = Math.hypot(dx, dy), st = speed * dt;
+  if (Math.abs(dx) > 0.5) a.dir = dx > 0 ? 1 : -1;
+  if (dist <= st) { a.x = a.target.x; a.y = a.target.y; return true; }
+  a.x += dx / dist * st; a.y += dy / dist * st; return false;
+}
+function updateWoodpecker(a, dt) {
+  for (const c of a.chips) { c.x += c.vx * dt; c.y += c.vy * dt; c.vy += 90 * dt; c.life -= dt; }
+  a.chips = a.chips.filter(c => c.life > 0);
+  if (a.state === 'fly') {
+    if (!flyStep(a, dt, 44)) return;
+    if (a.target.leave) { a.dead = true; return; }
+    a.state = 'cling'; a.dir = a.target.face; a.bouts = 4 + Math.floor(Math.random() * 4); a.knock = 0; a.rest = rand(0.5, 1.2); a.peck = false;
+    return;
+  }
+  if (a.knock > 0) {   // a series of pecks: the head goes forward and back, chips fly out of the trunk
+    a.knock -= dt;
+    const peck = a.knock > 0 && Math.floor(a.knock * 14) % 2 === 0;
+    if (peck && !a.peck) a.chips.push({ x: a.x + a.dir * 3, y: a.y - 3, vx: -a.dir * rand(6, 20), vy: rand(-22, -6), life: rand(0.4, 0.9) });
+    a.peck = peck;
+    if (a.knock <= 0) { a.rest = rand(0.8, 2.5); a.bouts--; }
+    return;
+  }
+  a.rest -= dt;
+  if (a.rest > 0) return;
+  if (a.bouts > 0) {
+    a.y = Math.max(a.tree.base - Math.round(a.tree.h * 0.52), a.y - Math.round(rand(0, 3)));   // hops up the trunk
+    a.knock = rand(0.7, 1.6); return;
+  }
+  const next = --a.trees > 0 ? perchTrees().filter(t => t !== a.tree && Math.abs(t.x - a.tree.x) < 90) : [];
+  if (next.length) { woodpeckerTo(a, next[Math.floor(Math.random() * next.length)]); return; }
+  const out = Math.random() < 0.5 ? 1 : -1;
+  a.state = 'fly'; a.target = { x: out > 0 ? W + 14 : -14, y: rand(35, 70), leave: true };
+}
+function spawnOwl() {
+  const pines = perchTrees().filter(t => t.type === 'p');
+  if (!pines.length || ANI.some(a => a.sp === 'owl')) return;
+  const tree = pines[Math.floor(Math.random() * pines.length)], side = Math.random() < 0.5 ? -1 : 1;
+  const by = tree.base - Math.round(tree.h * 0.5), x = side < 0 ? tree.x - 4 : tree.x + trunkW(tree) + 3;   // by — the branch it sits on
+  ANI.push({ kind: 'bird', size: 'owl', sp: 'owl', tree, side, by, x: side < 0 ? -14 : W + 14, y: rand(45, 75), dir: -side, state: 'fly', ph: 0, t: 0, target: { x, y: by - 5 } });
+}
+function updateOwl(a, dt) {
+  if (a.state === 'fly') {
+    if (!flyStep(a, dt, 26)) return;
+    if (a.target.leave) { a.dead = true; return; }
+    a.state = 'perch'; a.y = a.by; a.dir = a.side; a.t = rand(60, 120); a.head = 'side'; a.headT = rand(2, 4); a.blink = 0; a.blinkT = rand(2, 5);
+    return;
+  }
+  a.t -= dt; a.headT -= dt; a.blinkT -= dt; a.blink -= dt;
+  if (a.blinkT <= 0) { a.blink = 0.25; a.blinkT = rand(3, 7); }
+  if (a.headT <= 0) {   // turns the head: forward, to the viewer, back over the shoulder
+    const other = ['side', 'front', 'back'].filter(h => h !== a.head);
+    a.head = other[Math.floor(Math.random() * other.length)]; a.headT = rand(3, 8);
+  }
+  if (a.t <= 0) { a.state = 'fly'; a.y -= 5; a.target = { x: a.side > 0 ? W + 16 : -16, y: rand(30, 65), leave: true }; }
+}
+function blit(g, rows, pal, left, top, flip) {
+  const w = rows[0].length;
+  rows.forEach((row, j) => { for (let i = 0; i < w; i++) { const c = row[i]; if (c !== '.') R(g, flip ? left + w - 1 - i : left + i, top + j, 1, 1, pal[c]); } });
+}
+function drawWoodpecker(g, a) {
+  const S = BIRD_SPR, pal = BIRD_PAL.woodpecker;
+  for (const c of a.chips) R(g, c.x, c.y, 1, 1, '#d9b47a');
+  if (a.state === 'cling') return blit(g, a.peck ? S.wpP : S.wpS, pal, Math.round(a.x) - 2, Math.round(a.y) - 4, a.dir < 0);
+  const p = a.ph % 0.8, rows = p < 0.4 ? (Math.floor(a.ph * 12) % 2 ? S.wpA : S.wpB) : S.wpF;   // flaps, then wings pressed: a wavy flight
+  blit(g, rows, pal, Math.round(a.x) - 4, Math.round(a.y - 2 - Math.sin(a.ph * Math.PI / 0.4) * 2.5), a.dir < 0);
+}
+// Head rows of a sitting owl and whether they are mirrored.
+const owlHead = a => a.head === 'front' ? { rows: BIRD_SPR.owFront, flip: false } : { rows: BIRD_SPR.owSide, flip: (a.dir < 0) !== (a.head === 'back') };
+function drawOwl(g, a) {
+  const S = BIRD_SPR, pal = BIRD_PAL.owl;
+  if (a.state === 'fly') {
+    const rows = (a.ph % 3) < 1.2 ? [S.owA, S.owG, S.owB, S.owG][Math.floor(a.ph * 7) % 4] : S.owG;   // a few slow flaps, then a long glide
+    return blit(g, rows, pal, Math.round(a.x) - 5, Math.round(a.y) - 3, a.dir < 0);
+  }
+  const left = Math.round(a.x) - 3, top = a.y - 10, t = a.tree;
+  const from = a.side < 0 ? left : t.x + trunkW(t), to = a.side < 0 ? t.x : left + 7;
+  R(g, from, a.y, to - from, 1, '#5a3a28');   // branch
+  blit(g, S.owBody, pal, left, top + 4, a.dir < 0);
+  const h = owlHead(a);
+  blit(g, h.rows, a.blink > 0 ? { ...pal, E: pal.d } : pal, left, top, h.flip);
+}
+// The owl's eyes catch a little light in the dark: drawn over the night dimming (see draw() in render.js).
+function owlEyes(g, E) {
+  const k = clamp((0.75 - E.d) / 0.45, 0, 1);
+  if (k <= 0) return;
+  for (const a of ANI) {
+    if (a.sp !== 'owl' || a.state !== 'perch' || a.blink > 0) continue;
+    const h = owlHead(a), left = Math.round(a.x) - 3;
+    h.rows.forEach((row, j) => { for (let i = 0; i < 7; i++) if (row[i] === 'E') R(g, h.flip ? left + 6 - i : left + i, a.y - 10 + j, 1, 1, rgba('#ffb83a', 0.85 * k)); });
+  }
+}
 function updateBird(a, dt) {
+  if (a.size === 'wood') return updateWoodpecker(a, dt);
+  if (a.size === 'owl') return updateOwl(a, dt);
   if (a.state === 'perch') {
     a.t -= dt;
     if (Math.random() < dt * (a.size === 'small' ? 0.9 : 0.3)) a.dir *= -1;
@@ -244,6 +357,8 @@ function updateAnimals(dt, E) {
 function drawAnimal(g, a, E) {
   let rows, pal, lift = 0, flipV = false, face = a.dir;
   if (a.kind === 'bird') {
+    if (a.size === 'wood') return drawWoodpecker(g, a);
+    if (a.size === 'owl') return drawOwl(g, a);
     pal = BIRD_PAL[a.sp];
     const small = a.size === 'small';
     if (a.state === 'perch') {

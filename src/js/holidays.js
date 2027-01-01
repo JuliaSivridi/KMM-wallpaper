@@ -11,7 +11,7 @@ const HOLIDAYS = [
     { id: 'skeleton', icon: '💀', name: 'Skeleton' }, { id: 'lantern', icon: '🕯️', name: "Jack-o'-lantern" }, { id: 'pumpkins', icon: '🎃', name: 'Pumpkins' },
     { id: 'web', icon: '🕸️', name: 'Web and spider' }, { id: 'garlands', icon: '💡', name: 'Garlands' }, { id: 'ghosts', icon: '👻', name: 'Ghosts', event: 'ghosts' }] },
   { id: 'newyear', icon: '🎄', name: 'New Year', when: '15 December – 14 January', decor: [
-    { id: 'tree', icon: '🎄', name: 'Christmas tree' }, { id: 'garlands', icon: '💡', name: 'Garlands' }] },
+    { id: 'tree', icon: '🎄', name: 'Christmas tree' }, { id: 'garlands', icon: '💡', name: 'Garlands' }, { id: 'fireworks', icon: '🎆', name: 'Fireworks' }] },
   { id: 'birthday', icon: '🎂', name: 'Birthdays', when: 'the date in a person\'s Settings (Born)', decor: [
     { id: 'hats', icon: '🥳', name: 'Party hats' }, { id: 'garlands', icon: '💡', name: 'Garlands' }, { id: 'cake', icon: '🎂', name: 'Cake' }, { id: 'gifts', icon: '🎁', name: 'Gifts' }] },
 ];
@@ -244,6 +244,7 @@ function halBulbs(g, E) {
 // Up to five red-and-green garlands between front-row trees, and a fir tree to the right of the fire, above the walking lines, next to the trees.
 // The fir tree is drawn as a regular object of its depth, and the evening bulb and star lights — on the scene segment boundary (BREAKS in render.js, like the fire),
 // so people standing closer cover both the tree and its lights, and the light doesn't fall on them. In the evening bulbs and star light up and flicker. Places are computed once (layoutNewYear).
+// Fireworks over the treetops are at the end of the file.
 function newYearState(t) {
   if (!holidayOn('newyear')) return null;
   if (t.ovMonth === 0) return { on: true };   // winter selected manually
@@ -352,4 +353,66 @@ function nyTreeLights(g, E) {
   for (const b of q.bulbs) R(g, q.x + b.dx, top + NY_ROW0 + b.row, 1, 1, rgba(NY_BULB[b.c], k * (0.8 + 0.2 * Math.sin(T * (1.6 + b.ph % 1) + b.ph * 5))));
   const star = rgba('#ffe566', k * f);
   R(g, q.x, top, 1, 1, star); R(g, q.x - 1, top + 1, 3, 1, star); R(g, q.x, top + 2, 1, 1, star); R(g, q.x, top + 1, 1, 1, rgba('#fffbe0', k * f));
+}
+
+/* ---------- New Year fireworks ---------- */
+// In the dark evening hours (19:00–01:00) of the New Year period, now and then a volley of one to three rockets goes up behind the forest and bursts over the treetops.
+// It is a random event of the registry (about once in 7 minutes); the "Fireworks" switch in ⚙ Holidays turns it off. Three kinds of bursts: a ball, a tilted ring and a golden willow that droops.
+// Drawn in the sky before the scene (see draw() in render.js), so tree crowns and trunks cover the low bursts. Test: ?month=12&day=31&hour=23&fireworks=fast (a volley every few seconds).
+const FW = [];   // rockets and their bursts: { x0, y0, x1, y1, t (negative while waiting for the launch), dur, col, kind, parts (after the burst), bt (age of the burst) }
+const FW_COL = ['#ff4d4d', '#ffd24a', '#5cc8ff', '#8dff6a', '#ff7bd0', '#ffffff', '#ffa040', '#b98cff'];
+const FW_GAP = 420, FW_MAX = 12;
+function spawnFireworks() {
+  let delay = 0;
+  for (let i = 0, n = 1 + Math.floor(Math.random() * 3); i < n && FW.length < FW_MAX; i++) {
+    delay += i ? rand(0.5, 1.8) : 0;
+    const x = rand(W * 0.1, W * 0.9), k = Math.random();
+    FW.push({ x0: x + rand(-8, 8), y0: 112, x1: x, y1: rand(16, 56), t: -delay, dur: rand(0.7, 1.1), col: FW_COL[Math.floor(Math.random() * FW_COL.length)],
+              kind: k < 0.45 ? 'ball' : k < 0.7 ? 'ring' : 'willow', parts: null, bt: 0 });
+  }
+}
+defineEvent({ id: 'fireworks', group: 'holidays', icon: '🎆', name: 'Fireworks', gap: FW_GAP, when: 'evening', on: E => !!E.ny && decorOn('newyear', 'fireworks'),
+  can: E => !E.wet && E.d < 0.4 && (E.h >= 19 || E.h < 1), run: spawnFireworks });
+// A burst is a set of sparks: each flies out along its angle and slows down (1 - e^(-3.2 t)), a little gravity pulls it down, it fades out.
+function fwBurst(f) {
+  const ring = f.kind === 'ring', willow = f.kind === 'willow', R = willow ? rand(11, 15) : rand(13, 22), n = ring ? 36 : willow ? 44 : 70;
+  const col2 = FW_COL[Math.floor(Math.random() * FW_COL.length)], sy = ring ? rand(0.4, 0.9) : 1;
+  f.parts = [];
+  for (let i = 0; i < n; i++) f.parts.push({
+    a: ring ? i / n * 6.2832 : rand(0, 6.2832), R: f.kind === 'ball' ? R * (0.5 + 0.5 * Math.sqrt(Math.random())) : R, sy,
+    droop: willow ? rand(10, 16) : rand(2, 5), life: willow ? rand(2.4, 3.2) : rand(1.4, 2.1), c: willow ? '#ffcf5a' : i % 3 === 0 ? col2 : f.col, ph: rand(0, 6.28) });
+  f.bt = 0;
+}
+function updateFireworks(dt, E) {
+  if (!E.ny || !decorOn('newyear', 'fireworks')) { FW.length = 0; return; }
+  for (const f of FW) {
+    if (f.parts) { f.bt += dt; continue; }
+    f.t += dt;
+    if (f.t >= f.dur) fwBurst(f);
+  }
+  for (let i = FW.length - 1; i >= 0; i--) if (FW[i].parts && FW[i].bt > 3.3) FW.splice(i, 1);
+}
+function drawFireworks(g, E) {
+  if (!FW.length) return;
+  const haze = 1 - 0.5 * E.wx.cover / 100;   // under clouds the bursts are weaker
+  for (const f of FW) {
+    if (!f.parts) {
+      if (f.t < 0) continue;
+      const u = f.t / f.dur, at = v => { const e = 1 - (1 - v) * (1 - v); return [f.x0 + (f.x1 - f.x0) * e, f.y0 + (f.y1 - f.y0) * e]; };
+      for (let k = 4; k >= 1; k--) { const [x, y] = at(Math.max(0, u - k * 0.03)); R(g, x, y, 1, 1, rgba('#ffb060', (1 - k / 5) * 0.7 * haze)); }
+      const [hx, hy] = at(u); R(g, hx, hy, 1, 1, rgba('#fff1c8', haze));
+      continue;
+    }
+    if (f.bt < 0.12) disc(g, f.x1, f.y1, 3, rgba('#ffffff', 0.5 * (1 - f.bt / 0.12) * haze));   // the flash of the burst
+    for (const p of f.parts) {
+      if (f.bt >= p.life) continue;
+      const a = Math.pow(1 - f.bt / p.life, 1.4) * (0.75 + 0.25 * Math.sin(T * 20 + p.ph)) * haze;
+      if (a < 0.03) continue;
+      for (let j = 0; j < 4; j++) {   // the head and a short fading trail
+        const t = f.bt - j * 0.04; if (t < 0) break;
+        const k = 1 - Math.exp(-3.2 * t);
+        R(g, f.x1 + Math.cos(p.a) * p.R * k, f.y1 + Math.sin(p.a) * p.R * k * p.sy + p.droop * t * t, 1, 1, rgba(p.c, j ? a * 0.45 / j : a));
+      }
+    }
+  }
 }
